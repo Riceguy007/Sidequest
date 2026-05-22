@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  phone         String   @unique
+  email         String   @unique
+  passwordHash  String
+  avatar        String?
+  points        Int      @default(0)
+  totalDeliveries Int    @default(0)
+  rating        Float    @default(5.0)
+  createdAt     DateTime @default(now())
+
+  ordersPlaced    Order[]  @relation("OrdersPlaced")
+  ordersDelivered Order[]  @relation("OrdersDelivered")
+  rewards         Reward[]
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  itemName        String
+  itemCategory    String?
+  itemWeight      Float?
+  itemFragility   Int         @default(1)
+
+  pickupAddress   String?
+  pickupLat       Float?
+  pickupLng       Float?
+  pickupOpen      Boolean     @default(false)
+
+  dropAddress     String
+  dropLat         Float
+  dropLng         Float
+
+  suggestedPrice  Float?
+  finalPrice      Float?
+  priceConfirmed  Boolean     @default(false)
+
+  status          OrderStatus @default(OPEN)
+  expiresAt       DateTime?
+
+  encryptedPhone  String
+  encryptedName   String
+
+  otp             String?
+  otpExpiresAt    DateTime?
+
+  ordererId       String
+  orderer         User        @relation("OrdersPlaced", fields: [ordererId], references: [id])
+
+  deliveryGuyId   String?
+  deliveryGuy     User?       @relation("OrdersDelivered", fields: [deliveryGuyId], references: [id])
+
+  pointsAwarded   Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+enum OrderStatus {
+  OPEN
+  ACCEPTED
+  PICKED_UP
+  DELIVERED
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+model Reward {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String
+  description String
+  pointsCost  Int
+  claimed     Boolean  @default(false)
+  claimedAt   DateTime?
+  createdAt   DateTime @default(now())
+}
