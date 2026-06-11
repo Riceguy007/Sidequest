@@ -1,86 +1,72 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
 generator client {
   provider = "prisma-client-js"
 }
 
-datasource db {
-  provider = "postgresql"
-}
-
 model User {
-  id            String   @id @default(uuid())
-  name          String
-  phone         String   @unique
-  email         String   @unique
-  passwordHash  String
-  avatar        String?
-  points        Int      @default(0)
-  totalDeliveries Int    @default(0)
-  rating        Float    @default(5.0)
-  createdAt     DateTime @default(now())
+  id              String   @id @default(uuid())
+  username        String   @unique
+  phoneNumber     String   @unique
+  realName        String
+  upiId           String?
+  avatar          String?
+  points          Int      @default(0)
+  violationsCount Int      @default(0)
+  isBanned        Boolean  @default(false)
+  
+  ratingTotal     Int      @default(0)
+  ratingCount     Int      @default(0)
 
-  ordersPlaced    Order[]  @relation("OrdersPlaced")
-  ordersDelivered Order[]  @relation("OrdersDelivered")
-  rewards         Reward[]
+  ordersPlaced    Order[]  @relation("PlacedOrders")
+  ordersDelivered Order[]  @relation("DeliveredOrders")
+
+  flagsMade       Flag[]   @relation("FlagsMade")
+  flagsReceived   Flag[]   @relation("FlagsReceived")
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model Order {
-  id              String      @id @default(uuid())
-  itemName        String
-  itemCategory    String?
-  itemWeight      Float?
-  itemFragility   Int         @default(1)
-
-  pickupAddress   String?
-  pickupLat       Float?
-  pickupLng       Float?
-  pickupOpen      Boolean     @default(false)
-
-  dropAddress     String
-  dropLat         Float
-  dropLng         Float
-
-  suggestedPrice  Float?
-  finalPrice      Float?
-  priceConfirmed  Boolean     @default(false)
-
-  status          OrderStatus @default(OPEN)
-  expiresAt       DateTime?
-
-  encryptedPhone  String
-  encryptedName   String
-
-  otp             String?
-  otpExpiresAt    DateTime?
-
+  id              String   @id @default(uuid())
   ordererId       String
-  orderer         User        @relation("OrdersPlaced", fields: [ordererId], references: [id])
+  orderer         User     @relation("PlacedOrders", fields: [ordererId], references: [id])
+  
+  delivererId     String?
+  deliverer       User?    @relation("DeliveredOrders", fields: [delivererId], references: [id])
 
-  deliveryGuyId   String?
-  deliveryGuy     User?       @relation("OrdersDelivered", fields: [deliveryGuyId], references: [id])
+  itemDescription String
+  pickupLocation  String?
+  dropLocation    String
+  
+  suggestedPrice  Float
+  finalPrice      Float?
 
-  pointsAwarded   Int         @default(0)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  timeoutInfo     DateTime?
+  status          String   @default("CREATED")
+  
+  otpHash         String?
+  
+  isFlagged       Boolean  @default(false)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
-enum OrderStatus {
-  OPEN
-  ACCEPTED
-  PICKED_UP
-  DELIVERED
-  CONFIRMED
-  EXPIRED
-  CANCELLED
-}
+model Flag {
+  id            String   @id @default(uuid())
+  flaggerId     String
+  flagger       User     @relation("FlagsMade", fields: [flaggerId], references: [id])
+  
+  flaggedUserId String
+  flaggedUser   User     @relation("FlagsReceived", fields: [flaggedUserId], references: [id])
 
-model Reward {
-  id          String   @id @default(uuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  type        String
-  description String
-  pointsCost  Int
-  claimed     Boolean  @default(false)
-  claimedAt   DateTime?
-  createdAt   DateTime @default(now())
+  reason        String
+  orderId       String?
+
+  createdAt     DateTime @default(now())
 }
