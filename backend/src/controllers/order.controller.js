@@ -2,7 +2,7 @@ const prisma = require('../lib/prisma');
 const axios = require('axios');
 const { isSuspicious, applyPenalty } = require('../services/fraud.service');
 
-const ML_URL = process.env.ML_URL || 'http://127.0.0.1:5000/predict';
+const ML_URL = process.env.ML_URL || 'http://127.0.0.1:5001/predict';
 
 // 1. Create Order (Orderer posts a sidequest)
 exports.createOrder = async (req, res) => {

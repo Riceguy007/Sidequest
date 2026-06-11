@@ -6,6 +6,8 @@ build/
 .env.local
 __pycache__/
 venv/
+.venv/
 *.pkl
 *.sqlite
+*.db
 .DS_Store
